@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI MCQ Question Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            300: '#c4b5fd',
+                            400: '#a78bfa',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            800: '#5b21b6',
+                            900: '#4c1d95',
+                            950: '#2e1065',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        outfit: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Heroicons HTML via SVG -->
+    <style>
+        .glass-card {
+            background: rgba(30, 41, 59, 0.45);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .glass-input {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glass-input:focus {
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+        }
+        .glow-button {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glow-button::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+            transition: all 0.7s ease;
+        }
+        .glow-button:hover::after {
+            left: 100%;
+        }
+        .card-anim {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-anim:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -10px rgba(139, 92, 246, 0.3);
+            border-color: rgba(139, 92, 246, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+
+    <!-- Glowing Top Background Accents -->
+    <div class="absolute top-0 left-1/4 -translate-x-1/2 w-96 h-96 bg-brand-600/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute top-0 right-1/4 translate-x-1/2 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Navigation Header -->
+    <header class="sticky top-0 z-30 w-full glass-card border-b border-slate-800/80 backdrop-blur-md py-4 px-6 md:px-12 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-tr from-brand-600 to-indigo-500 p-2.5 rounded-xl shadow-lg shadow-brand-500/20">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-extrabold tracking-tight font-outfit bg-gradient-to-r from-white via-slate-100 to-brand-400 bg-clip-text text-transparent">
+                    AI MCQ Generator
+                </h1>
+                <p class="text-xs text-slate-400 font-medium">FastAPI & MySQL Powered</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-4">
+            <span id="api-status-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-800/80 border border-slate-700 text-slate-300">
+                <span class="w-2 h-2 mr-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                Connected
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Side: Controls & Filtering -->
+        <section class="lg:col-span-4 space-y-6">
+            
+            <!-- Generate Form Panel -->
+            <div class="glass-card rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-brand-500/5 rounded-full blur-2xl pointer-events-none"></div>
+                <h2 class="text-lg font-bold font-outfit mb-4 flex items-center space-x-2 text-white">
+                    <svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                    </svg>
+                    <span>Configure Generator</span>
+                </h2>
+                
+                <form id="generator-form" class="space-y-5" onsubmit="handleGenerate(event)">
+                    
+                    <!-- Subject input -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Subject / Topic</label>
+                        <div class="relative">
+                            <input 
+                                type="text" 
+                                id="subject-input" 
+                                list="subjects-datalist"
+                                required 
+                                placeholder="e.g., Python, SQL, Java" 
+                                class="w-full px-4 py-3 rounded-xl glass-input text-slate-100 placeholder-slate-500 focus:outline-none text-sm transition-all"
+                            />
+                            <datalist id="subjects-datalist">
+                                <!-- Dynamic subjects -->
+                            </datalist>
+                        </div>
+                    </div>
+
+                    <!-- Difficulty Selection -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Difficulty</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="difficulty" value="Easy" checked class="sr-only peer">
+                                <span class="block text-center py-2.5 text-xs font-medium rounded-xl border border-slate-800 bg-slate-900/60 text-slate-400 hover:bg-slate-800/40 peer-checked:border-emerald-500/50 peer-checked:bg-emerald-950/30 peer-checked:text-emerald-400 transition-all">
+                                    Easy
+                                </span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="difficulty" value="Medium" class="sr-only peer">
+                                <span class="block text-center py-2.5 text-xs font-medium rounded-xl border border-slate-800 bg-slate-900/60 text-slate-400 hover:bg-slate-800/40 peer-checked:border-amber-500/50 peer-checked:bg-amber-950/30 peer-checked:text-amber-400 transition-all">
+                                    Medium
+                                </span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="difficulty" value="Hard" class="sr-only peer">
+                                <span class="block text-center py-2.5 text-xs font-medium rounded-xl border border-slate-800 bg-slate-900/60 text-slate-400 hover:bg-slate-800/40 peer-checked:border-rose-500/50 peer-checked:bg-rose-950/30 peer-checked:text-rose-400 transition-all">
+                                    Hard
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Number of Questions -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Number of Questions</label>
+                        <div class="grid grid-cols-4 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="num_questions" value="10" checked class="sr-only peer">
+                                <span class="block text-center py-2 text-xs font-semibold rounded-xl border border-slate-800 bg-slate-900/60 text-slate-400 hover:bg-slate-800/40 peer-checked:border-brand-500 peer-checked:bg-brand-950/20 peer-checked:text-brand-400 transition-all">
+                                    10
+                                </span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="num_questions" value="20" class="sr-only peer">
+                                <span class="block text-center py-2 text-xs font-semibold rounded-xl border border-slate-800 bg-slate-900/60 text-slate-400 hover:bg-slate-800/40 peer-checked:border-brand-500 peer-checked:bg-brand-950/20 peer-checked:text-brand-400 transition-all">
+                                    20
+                                </span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="num_questions" value="30" class="sr-only peer">
+                                <span class="block text-center py-2 text-xs font-semibold rounded-xl border border-slate-800 bg-slate-900/60 text-slate-400 hover:bg-slate-800/40 peer-checked:border-brand-500 peer-checked:bg-brand-950/20 peer-checked:text-brand-400 transition-all">
+                                    30
+                                </span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="num_questions" value="50" class="sr-only peer">
+                                <span class="block text-center py-2 text-xs font-semibold rounded-xl border border-slate-800 bg-slate-900/60 text-slate-400 hover:bg-slate-800/40 peer-checked:border-brand-500 peer-checked:bg-brand-950/20 peer-checked:text-brand-400 transition-all">
+                                    50
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button 
+                        type="submit" 
+                        id="btn-generate"
+                        class="w-full py-3.5 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-brand-500/20 active:scale-95 glow-button flex justify-center items-center space-x-2 text-sm"
+                    >
+                        <span>Generate Questions</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Dashboard Stored Stats & Filter panel -->
+            <div class="glass-card rounded-2xl p-6 shadow-xl space-y-4">
+                <h2 class="text-lg font-bold font-outfit mb-2 flex items-center space-x-2 text-white">
+                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+                    </svg>
+                    <span>Question Repository Filters</span>
+                </h2>
+
+                <div class="space-y-4">
+                    <!-- Stored metrics -->
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="bg-slate-900/50 rounded-xl p-3 border border-slate-800">
+                            <span class="block text-2xl font-bold font-outfit text-brand-400" id="total-count-label">0</span>
+                            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Total Stored</span>
+                        </div>
+                        <div class="bg-slate-900/50 rounded-xl p-3 border border-slate-800">
+                            <span class="block text-2xl font-bold font-outfit text-indigo-400" id="filtered-count-label">0</span>
+                            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Matching filter</span>
+                        </div>
+                    </div>
+
+                    <!-- Subject filter -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Filter by Subject</label>
+                        <select 
+                            id="filter-subject" 
+                            class="w-full px-3 py-2.5 rounded-xl glass-input text-slate-300 text-sm focus:outline-none"
+                            onchange="applyFilters()"
+                        >
+                            <option value="">All Subjects</option>
+                            <!-- Dynamic options -->
+                        </select>
+                    </div>
+
+                    <!-- Difficulty filter -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Filter by Difficulty</label>
+                        <select 
+                            id="filter-difficulty" 
+                            class="w-full px-3 py-2.5 rounded-xl glass-input text-slate-300 text-sm focus:outline-none"
+                            onchange="applyFilters()"
+                        >
+                            <option value="">All Difficulties</option>
+                            <option value="Easy">Easy</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Hard">Hard</option>
+                        </select>
+                    </div>
+
+                    <!-- Clear filter button -->
+                    <button 
+                        onclick="clearFilters()" 
+                        class="w-full py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-slate-200 text-xs font-semibold rounded-xl transition-all"
+                    >
+                        Reset Repository Filters
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Side: MCQ Output -->
+        <section class="lg:col-span-8 flex flex-col space-y-6">
+            
+            <!-- Output Header -->
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-xl font-bold font-outfit tracking-tight text-white flex items-center">
+                        <span>Generated MCQ Repository</span>
+                        <span id="repository-subtext" class="ml-2.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-brand-950 text-brand-400 border border-brand-800/50">Stored in MySQL</span>
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">Select options to test your knowledge or toggle explanations.</p>
+                </div>
+            </div>
+
+            <!-- Loader / Skeletons (Shown during generation) -->
+            <div id="skeleton-loader" class="hidden grid grid-cols-1 gap-6">
+                <!-- Skeleton cards -->
+                <div class="glass-card rounded-2xl p-6 animate-pulse border border-slate-800/80">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex space-x-2">
+                            <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
+                            <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
+                        </div>
+                        <div class="h-6 w-6 bg-slate-800 rounded"></div>
+                    </div>
+                    <div class="h-4 w-3/4 bg-slate-800 rounded mb-6"></div>
+                    <div class="space-y-3 mb-6">
+                        <div class="h-10 bg-slate-900/60 border border-slate-800 rounded-xl"></div>
+                        <div class="h-10 bg-slate-900/60 border border-slate-800 rounded-xl"></div>
+                        <div class="h-10 bg-slate-900/60 border border-slate-800 rounded-xl"></div>
+                        <div class="h-10 bg-slate-900/60 border border-slate-800 rounded-xl"></div>
+                    </div>
+                    <div class="h-8 w-32 bg-slate-800 rounded"></div>
+                </div>
+                <div class="glass-card rounded-2xl p-6 animate-pulse border border-slate-800/80">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex space-x-2">
+                            <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
+                            <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
+                        </div>
+                        <div class="h-6 w-6 bg-slate-800 rounded"></div>
+                    </div>
+                    <div class="h-4 w-5/6 bg-slate-800 rounded mb-6"></div>
+                    <div class="space-y-3">
+                        <div class="h-10 bg-slate-900/60 rounded-xl"></div>
+                        <div class="h-10 bg-slate-900/60 rounded-xl"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MCQ Stored List container -->
+            <div id="mcq-container" class="grid grid-cols-1 gap-6">
+                <!-- Generated cards injected dynamically -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden glass-card rounded-2xl p-12 text-center flex flex-col items-center justify-center border border-dashed border-slate-800">
+                <div class="bg-slate-900/60 p-4 rounded-full border border-slate-850 mb-4 text-slate-500">
+                    <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-base font-bold font-outfit text-slate-200">No questions found</h3>
+                <p class="text-xs text-slate-400 mt-1 max-w-sm">No MCQ questions exist in the database or match the active filters. Configure the panel on the left and click Generate to create new questions.</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto py-6 border-t border-slate-900 text-center text-xs text-slate-500">
+        <p>© 2026 AI MCQ Generator. Crafted using Python FastAPI, MySQL & Tailwind CSS.</p>
+    </footer>
+
+    <!-- Interactive Client Scripts -->
+    <script>
+        // Global App State
+        let appState = {
+            questions: [],
+            subjects: [],
+            activeFilters: {
+                subject: '',
+                difficulty: ''
+            }
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchSubjects();
+            fetchQuestions();
+        });
+
+        // Fetch all distinct subjects
+        async function fetchSubjects() {
+            try {
+                const res = await fetch('/subjects');
+                if (res.ok) {
+                    appState.subjects = await res.json();
+                    renderSubjectDatalist();
+                    renderSubjectFilterSelect();
+                }
+            } catch (err) {
+                console.error("Error loading subjects:", err);
+            }
+        }
+
+        // Fetch stored questions
+        async function fetchQuestions() {
+            try {
+                const res = await fetch('/questions');
+                if (res.ok) {
+                    appState.questions = await res.json();
+                    applyFilters(); // Renders the matching items
+                }
+            } catch (err) {
+                console.error("Error loading questions:", err);
+                showEmptyState(true);
+            }
+        }
+
+        // Render datalist for subject text input suggestions
+        function renderSubjectDatalist() {
+            const dl = document.getElementById('subjects-datalist');
+            dl.innerHTML = '';
+            appState.subjects.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub;
+                dl.appendChild(opt);
+            });
+        }
+
+        // Render dropdown select options for filter
+        function renderSubjectFilterSelect() {
+            const select = document.getElementById('filter-subject');
+            const currentValue = select.value;
+            select.innerHTML = '<option value="">All Subjects</option>';
+            appState.subjects.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub;
+                opt.textContent = sub;
+                select.appendChild(opt);
+            });
+            select.value = currentValue;
+        }
+
+        // Generate click handler
+        async function handleGenerate(e) {
+            e.preventDefault();
+            
+            const subject = document.getElementById('subject-input').value.trim();
+            const difficulty = document.querySelector('input[name="difficulty"]:checked').value;
+            const numQuestions = parseInt(document.querySelector('input[name="num_questions"]:checked').value);
+            
+            if (!subject) return;
+
+            // Update UI State: Loading
+            setGeneratingState(true);
+
+            try {
+                const res = await fetch('/generate-questions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        subject: subject,
+                        difficulty: difficulty,
+                        num_questions: numQuestions
+                    })
+                });
+
+                if (!res.ok) {
+                    throw new Error("HTTP error " + res.status);
+                }
+
+                const newQuestions = await res.json();
+                
+                // Add questions to our state pool (since they were committed in database)
+                // Filter out any duplicates that returned the same ID
+                const existingIds = new Set(appState.questions.map(q => q.id));
+                newQuestions.forEach(q => {
+                    if (!existingIds.has(q.id)) {
+                        appState.questions.unshift(q);
+                    }
+                });
+
+                // Update subjects
+                if (!appState.subjects.includes(subject)) {
+                    appState.subjects.push(subject);
+                    renderSubjectDatalist();
+                    renderSubjectFilterSelect();
+                }
+
+                // Reset filter outputs to show newly generated subject
+                appState.activeFilters.subject = '';
+                appState.activeFilters.difficulty = '';
+                document.getElementById('filter-subject').value = '';
+                document.getElementById('filter-difficulty').value = '';
+                
+                // Clear generator inputs
+                document.getElementById('subject-input').value = '';
+
+                // Show notification / render results
+                applyFilters();
+
+            } catch (err) {
+                console.error("Error generating MCQs:", err);
+                alert("Failed to generate questions. Verify if backend is reachable, database is configured correctly, and the Gemini API key is valid.");
+            } finally {
+                setGeneratingState(false);
+            }
+        }
+
+        // Toggle Loading State
+        function setGeneratingState(isLoading) {
+            const btn = document.getElementById('btn-generate');
+            const loader = document.getElementById('skeleton-loader');
+            const container = document.getElementById('mcq-container');
+            const emptyState = document.getElementById('empty-state');
+
+            if (isLoading) {
+                btn.disabled = true;
+                btn.classList.add('opacity-70', 'cursor-not-allowed');
+                btn.querySelector('span').textContent = 'Generating via AI...';
+                loader.classList.remove('hidden');
+                container.classList.add('hidden');
+                emptyState.classList.add('hidden');
+            } else {
+                btn.disabled = false;
+                btn.classList.remove('opacity-70', 'cursor-not-allowed');
+                btn.querySelector('span').textContent = 'Generate Questions';
+                loader.classList.add('hidden');
+                container.classList.remove('hidden');
+            }
+        }
+
+        // Apply Filters (Subject & Difficulty) on local state
+        function applyFilters() {
+            const subjectFilter = document.getElementById('filter-subject').value;
+            const diffFilter = document.getElementById('filter-difficulty').value;
+
+            appState.activeFilters.subject = subjectFilter;
+            appState.activeFilters.difficulty = diffFilter;
+
+            const filtered = appState.questions.filter(q => {
+                const matchSubject = !subjectFilter || q.subject.toLowerCase() === subjectFilter.toLowerCase();
+                const matchDiff = !diffFilter || q.difficulty === diffFilter;
+                return matchSubject && matchDiff;
+            });
+
+            // Update Labels
+            document.getElementById('total-count-label').textContent = appState.questions.length;
+            document.getElementById('filtered-count-label').textContent = filtered.length;
+
+            renderMCQList(filtered);
+        }
+
+        // Clear Filters
+        function clearFilters() {
+            document.getElementById('filter-subject').value = '';
+            document.getElementById('filter-difficulty').value = '';
+            applyFilters();
+        }
+
+        // Render Cards in grid
+        function renderMCQList(questions) {
+            const container = document.getElementById('mcq-container');
+            container.innerHTML = '';
+
+            if (questions.length === 0) {
+                showEmptyState(true);
+                return;
+            }
+
+            showEmptyState(false);
+
+            questions.forEach((q, idx) => {
+                // Determine difficulty color badges
+                let diffBadgeColor = 'bg-emerald-950/60 text-emerald-400 border-emerald-900';
+                if (q.difficulty === 'Medium') {
+                    diffBadgeColor = 'bg-amber-950/60 text-amber-400 border-amber-900';
+                } else if (q.difficulty === 'Hard') {
+                    diffBadgeColor = 'bg-rose-950/60 text-rose-400 border-rose-900';
+                }
+
+                const card = document.createElement('div');
+                card.id = `mcq-card-${q.id}`;
+                card.className = "glass-card card-anim rounded-2xl p-6 border relative overflow-hidden flex flex-col justify-between";
+                
+                // Construct Options Interactive UI
+                card.innerHTML = `
+                    <div>
+                        <!-- Header badges & controls -->
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex items-center space-x-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-950 text-brand-400 border border-brand-900">
+                                    ${q.subject}
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${diffBadgeColor}">
+                                    ${q.difficulty}
+                                </span>
+                            </div>
+                            
+                            <!-- Delete Button -->
+                            <button 
+                                onclick="handleDelete(${q.id})" 
+                                title="Delete question from database"
+                                class="text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-slate-800/50 transition-colors"
+                            >
+                                <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Question Statement -->
+                        <h3 class="text-sm md:text-base font-bold text-slate-100 mb-5 leading-relaxed">
+                            <span class="text-brand-400 select-none mr-1.5">Q.</span>
+                            ${q.question_text}
+                        </h3>
+
+                        <!-- Option List (Interactive Buttons) -->
+                        <div class="space-y-2.5 mb-5" id="options-box-${q.id}">
+                            <button onclick="checkOption(${q.id}, 'A')" id="opt-${q.id}-A" class="w-full text-left px-4 py-3 rounded-xl border border-slate-800 bg-slate-900/40 hover:bg-slate-800/40 text-slate-300 hover:text-white transition-all text-xs md:text-sm flex items-center justify-between">
+                                <span><strong class="text-slate-500 mr-2">A.</strong> ${q.option_a}</span>
+                                <span class="icon-indicator hidden"></span>
+                            </button>
+                            <button onclick="checkOption(${q.id}, 'B')" id="opt-${q.id}-B" class="w-full text-left px-4 py-3 rounded-xl border border-slate-800 bg-slate-900/40 hover:bg-slate-800/40 text-slate-300 hover:text-white transition-all text-xs md:text-sm flex items-center justify-between">
+                                <span><strong class="text-slate-500 mr-2">B.</strong> ${q.option_b}</span>
+                                <span class="icon-indicator hidden"></span>
+                            </button>
+                            <button onclick="checkOption(${q.id}, 'C')" id="opt-${q.id}-C" class="w-full text-left px-4 py-3 rounded-xl border border-slate-800 bg-slate-900/40 hover:bg-slate-800/40 text-slate-300 hover:text-white transition-all text-xs md:text-sm flex items-center justify-between">
+                                <span><strong class="text-slate-500 mr-2">C.</strong> ${q.option_c}</span>
+                                <span class="icon-indicator hidden"></span>
+                            </button>
+                            <button onclick="checkOption(${q.id}, 'D')" id="opt-${q.id}-D" class="w-full text-left px-4 py-3 rounded-xl border border-slate-800 bg-slate-900/40 hover:bg-slate-800/40 text-slate-300 hover:text-white transition-all text-xs md:text-sm flex items-center justify-between">
+                                <span><strong class="text-slate-500 mr-2">D.</strong> ${q.option_d}</span>
+                                <span class="icon-indicator hidden"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <!-- Actions & Answer section -->
+                        <div class="flex justify-between items-center border-t border-slate-800/80 pt-4">
+                            <button 
+                                onclick="toggleExplanation(${q.id})" 
+                                id="btn-exp-${q.id}"
+                                class="text-xs font-semibold text-brand-400 hover:text-brand-300 transition-colors flex items-center space-x-1"
+                            >
+                                <span>Reveal Explanation</span>
+                                <svg class="w-3.5 h-3.5 transform transition-transform" id="arrow-exp-${q.id}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </button>
+                            <span class="text-[10px] text-slate-500 select-none">ID: #${q.id}</span>
+                        </div>
+
+                        <!-- Answer & Explanation Panel (Collapsed by default) -->
+                        <div id="explanation-box-${q.id}" class="hidden mt-4 p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300 leading-relaxed transition-all">
+                            <div class="flex items-center space-x-2 text-emerald-400 font-bold mb-1.5 uppercase tracking-wider text-[10px]">
+                                <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <span>Correct Answer: Option ${q.correct_answer}</span>
+                            </div>
+                            <p>${q.explanation || 'No explanation provided.'}</p>
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        // Toggle visibility of empty state
+        function showEmptyState(show) {
+            const empty = document.getElementById('empty-state');
+            const container = document.getElementById('mcq-container');
+            if (show) {
+                empty.classList.remove('hidden');
+                container.innerHTML = '';
+            } else {
+                empty.classList.add('hidden');
+            }
+        }
+
+        // Option Selection validation (Interactive Mode)
+        function checkOption(questionId, selectedOption) {
+            const question = appState.questions.find(q => q.id === questionId);
+            if (!question) return;
+
+            const correctOption = question.correct_answer;
+            const options = ['A', 'B', 'C', 'D'];
+
+            // Disable further selection on this question box
+            const optionsBox = document.getElementById(`options-box-${questionId}`);
+            const buttons = optionsBox.querySelectorAll('button');
+            buttons.forEach(btn => btn.disabled = true);
+
+            // Highlight chosen & correct responses
+            options.forEach(opt => {
+                const btn = document.getElementById(`opt-${questionId}-${opt}`);
+                const indicator = btn.querySelector('.icon-indicator');
+
+                if (opt === correctOption) {
+                    // Correct Choice (Highlight green)
+                    btn.className = "w-full text-left px-4 py-3 rounded-xl border border-emerald-500/50 bg-emerald-950/20 text-emerald-300 font-medium transition-all text-xs md:text-sm flex items-center justify-between";
+                    indicator.classList.remove('hidden');
+                    indicator.innerHTML = `<svg class="w-4.5 h-4.5 text-emerald-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>`;
+                } else if (opt === selectedOption && selectedOption !== correctOption) {
+                    // Incorrect Choice (Highlight red)
+                    btn.className = "w-full text-left px-4 py-3 rounded-xl border border-rose-500/50 bg-rose-950/20 text-rose-300 transition-all text-xs md:text-sm flex items-center justify-between";
+                    indicator.classList.remove('hidden');
+                    indicator.innerHTML = `<svg class="w-4.5 h-4.5 text-rose-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>`;
+                } else {
+                    // Other Unselected Choices (Dim them out slightly)
+                    btn.className = "w-full text-left px-4 py-3 rounded-xl border border-slate-800 bg-slate-950/10 text-slate-500 transition-all text-xs md:text-sm flex items-center justify-between opacity-50";
+                }
+            });
+
+            // Automatically open explanation
+            const expBox = document.getElementById(`explanation-box-${questionId}`);
+            if (expBox.classList.contains('hidden')) {
+                toggleExplanation(questionId);
+            }
+        }
+
+        // Toggle Explanation Expansion
+        function toggleExplanation(questionId) {
+            const expBox = document.getElementById(`explanation-box-${questionId}`);
+            const btn = document.getElementById(`btn-exp-${questionId}`);
+            const arrow = document.getElementById(`arrow-exp-${questionId}`);
+
+            if (expBox.classList.contains('hidden')) {
+                expBox.classList.remove('hidden');
+                btn.querySelector('span').textContent = 'Hide Explanation';
+                arrow.classList.add('rotate-180');
+            } else {
+                expBox.classList.add('hidden');
+                btn.querySelector('span').textContent = 'Reveal Explanation';
+                arrow.classList.remove('rotate-180');
+            }
+        }
+
+        // Delete question handler
+        async function handleDelete(id) {
+            if (!confirm("Are you sure you want to permanently delete this question from the MySQL database?")) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`/questions/${id}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                
+                // Add removal animation to card
+                const card = document.getElementById(`mcq-card-${id}`);
+                if (card) {
+                    card.classList.add('scale-90', 'opacity-0');
+                    setTimeout(() => {
+                        // Remove from local state
+                        appState.questions = appState.questions.filter(q => q.id !== id);
+                        applyFilters(); // Rerender
+                        
+                        // Check if any subject is no longer used
+                        fetchSubjects();
+                    }, 250);
+                }
+            } catch (err) {
+                console.error("Delete failed:", err);
+                alert("Failed to delete question. Please check backend log.");
+            }
+        }
+    </script>
+</body>
+</html>

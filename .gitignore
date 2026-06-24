@@ -1,0 +1,19 @@
+# Environment settings
+.env
+
+# Virtual environments
+.venv/
+env/
+venv/
+ENV/
+
+# Python caching
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local database checks or logs
+*.db
+*.log
+scratch/
